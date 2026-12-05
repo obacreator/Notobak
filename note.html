@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Notes</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      background-color: #000000;
+      color: #ffffff;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      min-height: 100vh;
+    }
+
+    .app {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 24px 20px 64px;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      min-height: 36px;
+      margin-bottom: 36px;
+    }
+
+    .nav-btn {
+      background: none;
+      border: none;
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 1.4rem;
+      line-height: 1;
+      cursor: pointer;
+      padding: 4px 8px;
+    }
+
+    .nav-btn:hover {
+      opacity: 0.7;
+    }
+
+    .right-controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .delete-trigger {
+      background: none;
+      border: none;
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 1.2rem;
+      letter-spacing: 2px;
+      cursor: pointer;
+      padding: 4px 8px;
+      display: none;
+    }
+
+    .delete-trigger.visible {
+      display: inline-block;
+    }
+
+    .delete-trigger:hover {
+      color: #ff5555;
+    }
+
+    .confirm-box {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.9rem;
+      color: #cccccc;
+    }
+
+    .confirm-box.active {
+      display: flex;
+    }
+
+    .confirm-btn {
+      background: none;
+      border: 1px solid #444444;
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 0.85rem;
+      padding: 3px 9px;
+      cursor: pointer;
+    }
+
+    .confirm-btn.yes:hover {
+      border-color: #ff5555;
+      color: #ff5555;
+    }
+
+    .confirm-btn.no:hover {
+      border-color: #ffffff;
+    }
+
+    .editor-view {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .title-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid #1c1c1c;
+      padding-bottom: 10px;
+    }
+
+    .bullet {
+      color: #ffffff;
+      font-size: 1.35rem;
+      line-height: 1;
+      user-select: none;
+    }
+
+    #noteTitle {
+      flex: 1;
+      background: none;
+      border: none;
+      outline: none;
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 1.25rem;
+    }
+
+    #noteTitle::placeholder {
+      color: #555555;
+    }
+
+    #noteBody {
+      width: 100%;
+      min-height: 62vh;
+      background: none;
+      border: none;
+      outline: none;
+      color: #e6e6e6;
+      font-family: inherit;
+      font-size: 1rem;
+      line-height: 1.7;
+      resize: vertical;
+    }
+
+    #noteBody::placeholder {
+      color: #444444;
+    }
+
+    .list-view {
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .list-view.active {
+      display: flex;
+    }
+
+    .editor-view.hidden {
+      display: none;
+    }
+
+    .new-note-btn {
+      align-self: flex-start;
+      background: none;
+      border: 1px solid #333333;
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 0.9rem;
+      padding: 8px 14px;
+      margin-bottom: 18px;
+      cursor: pointer;
+    }
+
+    .new-note-btn:hover {
+      border-color: #ffffff;
+    }
+
+    .note-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 6px;
+      border-bottom: 1px solid #161616;
+      color: #ffffff;
+      text-align: left;
+      background: none;
+      border-top: none;
+      border-left: none;
+      border-right: none;
+      font-family: inherit;
+      font-size: 1.05rem;
+      cursor: pointer;
+      width: 100%;
+    }
+
+    .note-item:hover {
+      background: #0d0d0d;
+    }
+
+    .empty-msg {
+      color: #666666;
+      font-size: 0.95rem;
+      padding: 12px 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <button class="nav-btn" id="backToListBtn" title="All notes">«</button>
+
+      <div class="right-controls">
+        <button class="delete-trigger" id="deleteTriggerBtn" title="Delete note">---</button>
+        <div class="confirm-box" id="confirmBox">
+          <span>Delete note?</span>
+          <button class="confirm-btn yes" id="confirmYesBtn">Yes</button>
+          <button class="confirm-btn no" id="confirmNoBtn">No</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Editor View -->
+    <main class="editor-view" id="editorView">
+      <div class="title-row">
+        <span class="bullet">•</span>
+        <input
+          type="text"
+          id="noteTitle"
+          placeholder="Note name"
+          autocomplete="off"
+        />
+      </div>
+      <textarea
+        id="noteBody"
+        placeholder="Write your note..."
+      ></textarea>
+    </main>
+
+    <!-- Notes List View -->
+    <section class="list-view" id="listView">
+      <button class="new-note-btn" id="newNoteBtn">+ New note</button>
+      <div id="notesList"></div>
+    </section>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "minimal_black_notes_v1";
+
+    let notes = loadNotes();
+    let activeNoteId = notes.length > 0 ? notes[0].id : createEmptyNote().id;
+    let isListOpen = false;
+
+    const editorView = document.getElementById("editorView");
+    const listView = document.getElementById("listView");
+    const notesListEl = document.getElementById("notesList");
+    const backToListBtn = document.getElementById("backToListBtn");
+    const newNoteBtn = document.getElementById("newNoteBtn");
+    const noteTitleInput = document.getElementById("noteTitle");
+    const noteBodyInput = document.getElementById("noteBody");
+    const deleteTriggerBtn = document.getElementById("deleteTriggerBtn");
+    const confirmBox = document.getElementById("confirmBox");
+    const confirmYesBtn = document.getElementById("confirmYesBtn");
+    const confirmNoBtn = document.getElementById("confirmNoBtn");
+
+    function loadNotes() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveNotes() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(notes));
+    }
+
+    function createEmptyNote() {
+      const note = {
+        id: String(Date.now()) + "_" + Math.random().toString(36).slice(2, 6),
+        title: "",
+        body: "",
+        saved: false,
+        updatedAt: Date.now()
+      };
+      notes.unshift(note);
+      saveNotes();
+      return note;
+    }
+
+    function getActiveNote() {
+      let note = notes.find((n) => n.id === activeNoteId);
+      if (!note) {
+        note = notes[0] || createEmptyNote();
+        activeNoteId = note.id;
+      }
+      return note;
+    }
+
+    function isNoteSaved(note) {
+      return Boolean(note.saved || note.title.trim() || note.body.trim());
+    }
+
+    function syncDeleteVisibility() {
+      const note = getActiveNote();
+      const show = !isListOpen && isNoteSaved(note);
+      deleteTriggerBtn.classList.toggle("visible", show);
+      if (!show) {
+        confirmBox.classList.remove("active");
+      }
+    }
+
+    function renderEditor() {
+      const note = getActiveNote();
+      noteTitleInput.value = note.title;
+      noteBodyInput.value = note.body;
+      confirmBox.classList.remove("active");
+      syncDeleteVisibility();
+    }
+
+    function renderNotesList() {
+      notesListEl.innerHTML = "";
+      const visibleNotes = notes.filter((n) => n.title.trim() || n.body.trim() || n.id === activeNoteId);
+
+      if (visibleNotes.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "empty-msg";
+        empty.textContent = "No notes yet.";
+        notesListEl.appendChild(empty);
+        return;
+      }
+
+      visibleNotes.forEach((note) => {
+        const btn = document.createElement("button");
+        btn.className = "note-item";
+        const displayTitle = note.title.trim() || "Untitled note";
+        btn.textContent = `• ${displayTitle}`;
+        btn.addEventListener("click", () => {
+          activeNoteId = note.id;
+          showEditor();
+        });
+        notesListEl.appendChild(btn);
+      });
+    }
+
+    function showList() {
+      persistCurrentNote(true);
+      isListOpen = true;
+      editorView.classList.add("hidden");
+      listView.classList.add("active");
+      syncDeleteVisibility();
+      renderNotesList();
+    }
+
+    function showEditor() {
+      isListOpen = false;
+      listView.classList.remove("active");
+      editorView.classList.remove("hidden");
+      renderEditor();
+    }
+
+    function persistCurrentNote(markSaved = false) {
+      const note = getActiveNote();
+      note.title = noteTitleInput.value;
+      note.body = noteBodyInput.value;
+      if (markSaved && (note.title.trim() || note.body.trim())) {
+        note.saved = true;
+      }
+      note.updatedAt = Date.now();
+      saveNotes();
+      syncDeleteVisibility();
+    }
+
+    noteTitleInput.addEventListener("input", () => {
+      persistCurrentNote(true);
+    });
+
+    noteBodyInput.addEventListener("input", () => {
+      persistCurrentNote(true);
+    });
+
+    // Treat pressing Enter in title or leaving the fields as saving the note
+    noteTitleInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        persistCurrentNote(true);
+        noteBodyInput.focus();
+      }
+    });
+
+    noteTitleInput.addEventListener("blur", () => persistCurrentNote(true));
+    noteBodyInput.addEventListener("blur", () => persistCurrentNote(true));
+
+    backToListBtn.addEventListener("click", () => {
+      if (isListOpen) {
+        showEditor();
+      } else {
+        showList();
+      }
+    });
+
+    newNoteBtn.addEventListener("click", () => {
+      const fresh = createEmptyNote();
+      activeNoteId = fresh.id;
+      showEditor();
+      noteTitleInput.focus();
+    });
+
+    deleteTriggerBtn.addEventListener("click", () => {
+      confirmBox.classList.toggle("active");
+    });
+
+    confirmNoBtn.addEventListener("click", () => {
+      confirmBox.classList.remove("active");
+    });
+
+    confirmYesBtn.addEventListener("click", () => {
+      notes = notes.filter((n) => n.id !== activeNoteId);
+      saveNotes();
+      confirmBox.classList.remove("active");
+
+      if (notes.length > 0) {
+        activeNoteId = notes[0].id;
+        showEditor();
+      } else {
+        const fresh = createEmptyNote();
+        activeNoteId = fresh.id;
+        showEditor();
+      }
+    });
+
+    // Initial render
+    showEditor();
+  </script>
+</body>
+</html>
